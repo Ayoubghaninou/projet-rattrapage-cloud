@@ -1,0 +1,138 @@
+# Kubernetes Ingress for external access
+# Uses Google Cloud Load Balancer with Cloud Armor
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ml-api-ingress
+  namespace: default
+  annotations:
+    # Use GCP load balancer
+    kubernetes.io/ingress.class: "gce"
+
+    # Global static IP (create separately)
+    kubernetes.io/ingress.global-static-ip-name: "ml-api-ip"
+
+    # SSL certificate
+    networking.gke.io/managed-certificates: "ml-api-ssl-cert"
+
+    # Redirect HTTP to HTTPS
+    kubernetes.io/ingress.allow-http: "true"
+
+    # Backend configuration
+    cloud.google.com/backend-config: '{"default": "ml-api-backend-config"}'
+
+    # Cloud Armor security policy
+    cloud.google.com/armor-config: '{"skin-lesion-ml-security-policy": "ml-api-service"}'
+
+  labels:
+    app: ml-api
+spec:
+  rules:
+  - host: api.skinlesion-ml.example.com  # Replace with your domain
+    http:
+      paths:
+      - path: /*
+        pathType: ImplementationSpecific
+        backend:
+          service:
+            name: ml-api-service
+            port:
+              number: 80
+
+  # Default backend (optional)
+  defaultBackend:
+    service:
+      name: ml-api-service
+      port:
+        number: 80
+
+---
+# Managed SSL Certificate
+apiVersion: networking.gke.io/v1
+kind: ManagedCertificate
+metadata:
+  name: ml-api-ssl-cert
+  namespace: default
+spec:
+  domains:
+  - api.skinlesion-ml.example.com  # Replace with your domain
+
+---
+# FrontendConfig for URL redirect
+apiVersion: networking.gke.io/v1beta1
+kind: FrontendConfig
+metadata:
+  name: ml-api-frontend-config
+  namespace: default
+spec:
+  # Redirect HTTP to HTTPS
+  redirectToHttps:
+    enabled: true
+    responseCodeName: "301"
+
+  # SSL policy
+  sslPolicy: "modern-ssl-policy"
+
+---
+# Network Policy for additional security
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ml-api-network-policy
+  namespace: default
+spec:
+  podSelector:
+    matchLabels:
+      app: ml-api
+  policyTypes:
+  - Ingress
+  - Egress
+
+  # Ingress rules
+  ingress:
+  # Allow from GCP load balancer
+  - from:
+    - ipBlock:
+        cidr: 130.211.0.0/22
+    - ipBlock:
+        cidr: 35.191.0.0/16
+    ports:
+    - protocol: TCP
+      port: 8080
+
+  # Allow from same namespace
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: default
+    ports:
+    - protocol: TCP
+      port: 8080
+
+  # Egress rules
+  egress:
+  # Allow DNS
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: kube-system
+    ports:
+    - protocol: UDP
+      port: 53
+
+  # Allow HTTPS to Google APIs
+  - to:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+    ports:
+    - protocol: TCP
+      port: 443
+
+  # Allow HTTP to Google metadata server
+  - to:
+    - ipBlock:
+        cidr: 169.254.169.254/32
+    ports:
+    - protocol: TCP
+      port: 80

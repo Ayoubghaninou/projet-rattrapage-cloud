@@ -1,0 +1,67 @@
+# Model training configuration
+
+# Data configuration
+data:
+  data_dir: "./data"
+  batch_size: 32
+  num_workers: 4
+  image_size: 224
+  augmentation: true
+
+# Model configuration
+model:
+  name: "efficientnet-b3"
+  num_classes: 7
+  pretrained: true
+  dropout: 0.3
+
+# Training configuration
+training:
+  epochs: 50
+  learning_rate: 0.001
+  min_lr: 0.000001
+  weight_decay: 0.01
+  scheduler: "cosine"  # cosine or plateau
+  optimizer: "adamw"
+
+  # Transfer learning
+  transfer_learning: true
+  freeze_backbone: true
+  unfreeze_epoch: 10
+
+  # Mixed precision training
+  mixed_precision: true
+
+  # Class weights for imbalanced data
+  use_class_weights: true
+
+  # Early stopping
+  early_stopping_patience: 15
+
+# Validation configuration
+validation:
+  val_frequency: 1  # Validate every N epochs
+  save_best_only: false
+
+# Checkpoint configuration
+checkpoint:
+  save_dir: "./checkpoints"
+  save_frequency: 5
+  keep_last_n: 3
+
+# Logging configuration
+logging:
+  tensorboard: true
+  wandb: false  # Set to true if using Weights & Biases
+  log_dir: "./logs"
+  log_frequency: 10  # Log every N batches
+
+# Class names
+classes:
+  - akiec  # Actinic keratosis
+  - bcc    # Basal cell carcinoma
+  - bkl    # Benign keratosis
+  - df     # Dermatofibroma
+  - mel    # Melanoma
+  - nv     # Melanocytic nevus
+  - vasc   # Vascular lesion

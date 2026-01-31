@@ -1,0 +1,166 @@
+# Cloud Build configuration for CI/CD
+# Builds Docker image, pushes to Artifact Registry, and deploys to GKE
+
+steps:
+  # Step 1: Run tests
+  - name: 'python:3.9-slim'
+    id: 'run-tests'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        pip install -q pytest pytest-cov
+        pip install -q -r requirements.txt
+        pytest tests/ --cov=src --cov-report=term-missing || exit 1
+    waitFor: ['-']
+
+  # Step 2: Build Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-image'
+    args:
+      - 'build'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE_NAME}:$SHORT_SHA'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE_NAME}:latest'
+      - '-f'
+      - 'infrastructure/docker/Dockerfile'
+      - '.'
+    waitFor: ['run-tests']
+
+  # Step 3: Push image to Artifact Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-image'
+    args:
+      - 'push'
+      - '--all-tags'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE_NAME}'
+    waitFor: ['build-image']
+
+  # Step 4: Security scan with Container Analysis
+  - name: 'gcr.io/cloud-builders/gcloud'
+    id: 'security-scan'
+    args:
+      - 'container'
+      - 'images'
+      - 'describe'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE_NAME}:$SHORT_SHA'
+      - '--format=json'
+    waitFor: ['push-image']
+
+  # Step 5: Get GKE credentials
+  - name: 'gcr.io/cloud-builders/gcloud'
+    id: 'get-credentials'
+    args:
+      - 'container'
+      - 'clusters'
+      - 'get-credentials'
+      - '${_GKE_CLUSTER}'
+      - '--zone=${_GKE_ZONE}'
+      - '--project=$PROJECT_ID'
+    waitFor: ['push-image']
+
+  # Step 6: Update Kubernetes deployment
+  - name: 'gcr.io/cloud-builders/kubectl'
+    id: 'deploy-to-gke'
+    args:
+      - 'set'
+      - 'image'
+      - 'deployment/ml-api'
+      - 'api=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE_NAME}:$SHORT_SHA'
+      - '-n'
+      - 'default'
+    env:
+      - 'CLOUDSDK_COMPUTE_ZONE=${_GKE_ZONE}'
+      - 'CLOUDSDK_CONTAINER_CLUSTER=${_GKE_CLUSTER}'
+    waitFor: ['get-credentials']
+
+  # Step 7: Wait for rollout to complete
+  - name: 'gcr.io/cloud-builders/kubectl'
+    id: 'verify-deployment'
+    args:
+      - 'rollout'
+      - 'status'
+      - 'deployment/ml-api'
+      - '-n'
+      - 'default'
+      - '--timeout=5m'
+    env:
+      - 'CLOUDSDK_COMPUTE_ZONE=${_GKE_ZONE}'
+      - 'CLOUDSDK_CONTAINER_CLUSTER=${_GKE_CLUSTER}'
+    waitFor: ['deploy-to-gke']
+
+  # Step 8: Run smoke tests
+  - name: 'gcr.io/cloud-builders/gcloud'
+    id: 'smoke-test'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        # Get external IP
+        EXTERNAL_IP=$(kubectl get ingress ml-api-ingress -n default -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+
+        # Wait for endpoint
+        echo "Waiting for endpoint to be ready..."
+        sleep 30
+
+        # Test health endpoint
+        curl -f http://$EXTERNAL_IP/health || exit 1
+
+        echo "Smoke test passed!"
+    waitFor: ['verify-deployment']
+
+  # Step 9: Upload model to GCS (if model file exists)
+  - name: 'gcr.io/cloud-builders/gsutil'
+    id: 'upload-model'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        if [ -f "checkpoints/best_model.pth" ]; then
+          gsutil cp checkpoints/best_model.pth gs://${_MODEL_BUCKET}/models/best_model_${SHORT_SHA}.pth
+          gsutil cp checkpoints/best_model.pth gs://${_MODEL_BUCKET}/models/best_model.pth
+          echo "Model uploaded to GCS"
+        else
+          echo "No model file found, skipping upload"
+        fi
+    waitFor: ['push-image']
+
+# Substitutions (can be overridden)
+substitutions:
+  _REGION: 'europe-west1'
+  _REPOSITORY: 'skin-lesion-ml-docker'
+  _IMAGE_NAME: 'ml-api'
+  _GKE_CLUSTER: 'skin-lesion-ml-gke'
+  _GKE_ZONE: 'europe-west1-b'
+  _MODEL_BUCKET: '${PROJECT_ID}-ml-models'
+
+# Options
+options:
+  # Use high CPU machine for faster builds
+  machineType: 'N1_HIGHCPU_8'
+
+  # Logging
+  logging: CLOUD_LOGGING_ONLY
+
+  # Timeout
+  timeout: '1800s'  # 30 minutes
+
+  # Source provenance
+  sourceProvenanceHash: ['SHA256']
+
+# Timeout for entire build
+timeout: '2400s'  # 40 minutes
+
+# Artifacts to store
+artifacts:
+  images:
+    - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE_NAME}:$SHORT_SHA'
+    - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_IMAGE_NAME}:latest'
+
+# Tags for organization
+tags:
+  - 'ml-api'
+  - 'skin-lesion'
+  - 'production'
+  - 'gke-deploy'

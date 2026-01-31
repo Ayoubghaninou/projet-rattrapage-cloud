@@ -1,0 +1,105 @@
+# Deployment configuration for GCP
+
+# GCP Project configuration
+gcp:
+  project_id: "your-project-id"
+  region: "europe-west1"
+  zone: "europe-west1-b"
+
+# Storage configuration
+storage:
+  data_bucket: "your-project-id-ml-data"
+  model_bucket: "your-project-id-ml-models"
+  artifact_registry: "europe-west1-docker.pkg.dev/your-project-id/skin-lesion-ml-docker"
+
+# GKE configuration
+gke:
+  cluster_name: "skin-lesion-ml-gke"
+  num_nodes: 2
+  min_nodes: 1
+  max_nodes: 10
+  machine_type: "n1-standard-2"
+  preemptible: false
+  auto_upgrade: true
+  auto_repair: true
+
+# API configuration
+api:
+  port: 8080
+  workers: 2
+  timeout: 30
+  max_request_size: "10MB"
+
+  # Replicas
+  min_replicas: 2
+  max_replicas: 20
+
+  # Resources
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "500m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
+
+  # Health checks
+  health_check:
+    path: "/health"
+    interval_seconds: 10
+    timeout_seconds: 5
+
+# Security configuration
+security:
+  enable_https: true
+  enable_authentication: true
+  enable_rate_limiting: true
+  max_requests_per_minute: 100
+
+  # Encryption
+  encryption_at_rest: true
+  encryption_in_transit: true
+
+  # Network
+  enable_network_policy: true
+  enable_private_cluster: true
+
+# Monitoring configuration
+monitoring:
+  enable_cloud_monitoring: true
+  enable_cloud_logging: true
+  enable_alerting: true
+
+  # Metrics
+  metrics:
+    - requests_total
+    - request_duration_seconds
+    - model_inference_duration
+    - error_rate
+
+  # Alerts
+  alerts:
+    - name: "high_error_rate"
+      threshold: 0.05
+      duration: "5m"
+    - name: "high_latency"
+      threshold: 1.0
+      duration: "5m"
+
+# Cost optimization
+cost:
+  use_preemptible: false
+  enable_autoscaling: true
+  scale_down_delay: "5m"
+
+# Backup configuration
+backup:
+  enable: true
+  frequency: "daily"
+  retention_days: 30
+
+# Domain configuration (optional)
+domain:
+  enabled: false
+  name: "api.skinlesion-ml.example.com"
+  ssl_policy: "modern"

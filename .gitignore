@@ -1,0 +1,110 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb_checkpoints/
+
+# Data
+data/
+*.csv
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+datasets/
+raw_data/
+processed_data/
+
+# Models (large binary files)
+*.pth
+*.pt
+*.pb
+*.ckpt
+checkpoints/
+saved_models/
+model_weights/
+
+# Logs
+logs/
+*.log
+runs/
+wandb/
+tensorboard/
+
+# GCP & Credentials
+.gcp_credentials
+gcp_key.json
+service-account.json
+.env
+.env.local
+.env.production
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+terraform.tfvars
+*.tfvars
+
+# Docker
+*.tar
+docker-compose.override.yml
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+
+# Reports
+reports/*.docx
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Cloud Build
+.cloudbuild/

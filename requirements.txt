@@ -1,0 +1,76 @@
+# Core Deep Learning
+torch==2.1.0
+torchvision==0.16.0
+tensorflow==2.14.0  # For comparison/compatibility
+efficientnet-pytorch==0.7.1
+
+# Data Processing
+numpy==1.24.3
+pandas==2.0.3
+opencv-python==4.8.1.78
+pillow==10.1.0
+scikit-learn==1.3.2
+scikit-image==0.22.0
+albumentations==1.3.1  # Advanced image augmentation
+
+# Visualization & Monitoring
+matplotlib==3.8.0
+seaborn==0.13.0
+plotly==5.18.0
+tensorboard==2.14.0
+wandb==0.16.0  # Weights & Biases for experiment tracking
+
+# API & Web
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.6
+pydantic==2.5.0
+aiofiles==23.2.1
+
+# Google Cloud Platform
+google-cloud-storage==2.10.0
+google-cloud-aiplatform==1.38.0
+google-cloud-logging==3.8.0
+google-cloud-monitoring==2.17.0
+google-cloud-firestore==2.13.1
+
+# Infrastructure & DevOps
+python-dotenv==1.0.0
+pyyaml==6.0.1
+requests==2.31.0
+python-json-logger==2.0.7
+
+# Testing
+pytest==7.4.3
+pytest-cov==4.1.0
+pytest-asyncio==0.21.1
+httpx==0.25.2  # For testing FastAPI
+
+# Data Download & Management
+kaggle==1.5.16
+gdown==4.7.1
+
+# Security
+cryptography==41.0.7
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+
+# Utilities
+tqdm==4.66.1
+click==8.1.7
+rich==13.7.0  # Better CLI output
+python-dateutil==2.8.2
+
+# Code Quality
+black==23.11.0
+flake8==6.1.0
+isort==5.12.0
+mypy==1.7.1
+
+# Documentation
+mkdocs==1.5.3
+mkdocs-material==9.4.14
+
+# Medical Image Processing Specific
+pydicom==2.4.3  # In case of DICOM format support
+SimpleITK==2.3.0

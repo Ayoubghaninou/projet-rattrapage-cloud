@@ -1,0 +1,11 @@
+# Requirements for Cloud Run deployment with PyTorch inference
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-multipart==0.0.6
+Pillow==10.2.0
+numpy==1.26.3
+pydantic==2.5.3
+prometheus-client==0.20.0
+torch==2.2.0+cpu
+torchvision==0.17.0+cpu
+--extra-index-url https://download.pytorch.org/whl/cpu
